@@ -369,6 +369,7 @@ from sqlalchemy.types import JSON
 
 class Base(DeclarativeBase):
     """Declarative base for all models."""
+
     pass
 
 
@@ -396,7 +397,9 @@ class PendingWrite(Base):
     __tablename__ = "pending_writes"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.telegram_user_id"), index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.telegram_user_id"), index=True
+    )
     operation: Mapped[str] = mapped_column(String(16))  # 'put' | 'delete'
     path: Mapped[str] = mapped_column(String(512))
     payload: Mapped[bytes | None] = mapped_column(default=None)
@@ -472,7 +475,8 @@ class UserStore:
         )
         self._encryptor = encryptor
         self._settings_cache: TTLCache[int, dict[str, Any]] = TTLCache(
-            maxsize=4096, ttl=300  # 5-minute TTL (see Section 14.5)
+            maxsize=4096,
+            ttl=300,  # 5-minute TTL (see Section 14.5)
         )
 
     async def initialize(self) -> None:
@@ -516,8 +520,10 @@ class UserStore:
     async def user_exists(self, telegram_user_id: int) -> bool:
         """Check if a user exists."""
         async with self._session_factory() as session:
-            stmt = select(func.count()).select_from(User).where(
-                User.telegram_user_id == telegram_user_id
+            stmt = (
+                select(func.count())
+                .select_from(User)
+                .where(User.telegram_user_id == telegram_user_id)
             )
             result = await session.execute(stmt)
             return result.scalar() > 0
@@ -654,9 +660,7 @@ class UserStore:
                 session.expunge(u)
             return users
 
-    async def get_brief_eligible_users(
-        self, hour: int, minute: int
-    ) -> list[User]:
+    async def get_brief_eligible_users(self, hour: int, minute: int) -> list[User]:
         """Return users whose daily_brief_time_utc matches current time
         and who haven't received a brief today.
 
@@ -738,8 +742,12 @@ class UserStore:
                         storage_config=self._encrypt_storage_config(
                             default_storage_provider, default_storage
                         ),
-                        daily_brief_time_utc=DEFAULT_USER_SETTINGS["daily_brief_time_utc"],
-                        prompt_for_mood=DEFAULT_USER_SETTINGS["prompt_for_mood_if_missing"],
+                        daily_brief_time_utc=DEFAULT_USER_SETTINGS[
+                            "daily_brief_time_utc"
+                        ],
+                        prompt_for_mood=DEFAULT_USER_SETTINGS[
+                            "prompt_for_mood_if_missing"
+                        ],
                     )
                     session.add(user)
                     await session.commit()
@@ -822,9 +830,7 @@ class TokenEncryptor:
         """Decrypt a Fernet token back to plaintext."""
         return self._fernet.decrypt(ciphertext.encode()).decode()
 
-    def encrypt_dict(
-        self, d: dict[str, Any], fields: list[str]
-    ) -> dict[str, Any]:
+    def encrypt_dict(self, d: dict[str, Any], fields: list[str]) -> dict[str, Any]:
         """Encrypt specific fields in a dictionary."""
         result = dict(d)
         for field in fields:
@@ -832,9 +838,7 @@ class TokenEncryptor:
                 result[field] = self.encrypt(str(result[field]))
         return result
 
-    def decrypt_dict(
-        self, d: dict[str, Any], fields: list[str]
-    ) -> dict[str, Any]:
+    def decrypt_dict(self, d: dict[str, Any], fields: list[str]) -> dict[str, Any]:
         """Decrypt specific fields in a dictionary."""
         result = dict(d)
         for field in fields:
@@ -907,9 +911,7 @@ wrapped = SqliteWritesRepository(
     provider=real_repo,
     user_id=user_id,
     session_factory=session_factory,
-    token_persister=partial(
-        _token_persister, user_id, user_store, provider_name
-    ),
+    token_persister=partial(_token_persister, user_id, user_store, provider_name),
 )
 ```
 
@@ -929,9 +931,11 @@ wrapped = SqliteWritesRepository(
 ```python
 # In src/telejournal/bot.py
 
+
 @dataclass(frozen=True)
 class AuthResult:
     """Result of an authorization check."""
+
     authorized: bool
     reason: str  # "ok" | "not_registered" | "onboarding_incomplete" | "not_whitelisted" | "not_private"
     user_id: int | None = None
@@ -953,6 +957,7 @@ async def _check_auth(self, update: Update) -> AuthResult:
         return self._check_auth_self_hosted(user)
     return await self._check_auth_saas(user)
 
+
 def _check_auth_self_hosted(self, user) -> AuthResult:
     """Self-hosted: check config whitelist + in-memory user cache.
 
@@ -970,11 +975,16 @@ def _check_auth_self_hosted(self, user) -> AuthResult:
     if cached is None:
         # Cache miss (startup race) — assume onboarding incomplete
         # so the user is directed to /setup
-        return AuthResult(authorized=False, reason="onboarding_incomplete", user_id=user.id)
+        return AuthResult(
+            authorized=False, reason="onboarding_incomplete", user_id=user.id
+        )
     if not cached.onboarding_complete:
-        return AuthResult(authorized=False, reason="onboarding_incomplete", user_id=user.id)
+        return AuthResult(
+            authorized=False, reason="onboarding_incomplete", user_id=user.id
+        )
 
     return AuthResult(authorized=True, reason="ok", user_id=user.id)
+
 
 async def _check_auth_saas(self, user) -> AuthResult:
     """SaaS: check DB for registration and onboarding status."""
@@ -982,7 +992,9 @@ async def _check_auth_saas(self, user) -> AuthResult:
     if db_user is None:
         return AuthResult(authorized=False, reason="not_registered", user_id=user.id)
     if not db_user.onboarding_complete:
-        return AuthResult(authorized=False, reason="onboarding_incomplete", user_id=user.id)
+        return AuthResult(
+            authorized=False, reason="onboarding_incomplete", user_id=user.id
+        )
     return AuthResult(authorized=True, reason="ok", user_id=user.id)
 ```
 
@@ -1032,7 +1044,7 @@ async def _handle_auth_response(self, update: Update, reason: str) -> None:
         "not_registered": "Welcome to Telejournal! Send /start to register.",
         "onboarding_incomplete": "Let's set up your journal storage. Send /setup to continue.",
         "not_whitelisted": "",  # Silent ignore (self-hosted)
-        "not_private": "",      # Silent ignore
+        "not_private": "",  # Silent ignore
     }
     text = messages.get(reason)
     if text and update.effective_message:
@@ -1049,6 +1061,7 @@ async def _handle_auth_response(self, update: Update, reason: str) -> None:
 # In JournalBot.__init__:
 self._repository: Any = build_repository(settings)  # Keep for single-user fast path
 self._repositories: dict[int, Any] = {}  # user_id → repository cache
+
 
 async def _get_repository(self, user_id: int) -> Any | None:
     """Return the repository for a specific user.
@@ -1105,9 +1118,7 @@ async def _get_repository(self, user_id: int) -> Any | None:
         )
     else:
         # Self-hosted: build directly from config
-        repo = build_repository_from_config(
-            db_user.storage_provider, decrypted_config
-        )
+        repo = build_repository_from_config(db_user.storage_provider, decrypted_config)
 
     self._repositories[user_id] = repo
     return repo
@@ -1117,6 +1128,7 @@ async def _get_repository(self, user_id: int) -> Any | None:
 
 ```python
 # In src/telejournal/storage/factory.py
+
 
 def build_repository_from_config(
     provider: str,
@@ -1163,7 +1175,9 @@ def build_repository_from_config(
         client_id = config.get("client_id", "")
         client_secret = config.get("client_secret", "")
         if not client_id or not client_secret:
-            raise ValueError("Google Drive storage requires client_id and client_secret")
+            raise ValueError(
+                "Google Drive storage requires client_id and client_secret"
+            )
         return GoogleDriveRepository(
             client_id=client_id,
             client_secret=client_secret,
@@ -1378,14 +1392,24 @@ class SqliteWritesRepository:
 
     async def append_entry(self, note_dt: datetime, entry: str, **kwargs: Any) -> Any:
         result = await self._provider.append_entry(note_dt, entry, **kwargs)
-        await self._record("append_entry", path=note_dt.strftime("%Y/%Y-%m-%d.md"), payload=entry.encode())
+        await self._record(
+            "append_entry",
+            path=note_dt.strftime("%Y/%Y-%m-%d.md"),
+            payload=entry.encode(),
+        )
         return result
 
     async def update_marked_entry(
         self, note_dt: datetime, marker: str, body: str, **kwargs: Any
     ) -> bool:
-        result = await self._provider.update_marked_entry(note_dt, marker, body, **kwargs)
-        await self._record("update_marked_entry", path=f"{marker}:{note_dt.isoformat()}", payload=body.encode())
+        result = await self._provider.update_marked_entry(
+            note_dt, marker, body, **kwargs
+        )
+        await self._record(
+            "update_marked_entry",
+            path=f"{marker}:{note_dt.isoformat()}",
+            payload=body.encode(),
+        )
         return result
 
     async def save_photo(self, photo: Any, note_dt: datetime, ts: str) -> str:
@@ -1559,26 +1583,18 @@ async def _poll_daily_brief(self, context: ContextTypes.DEFAULT_TYPE) -> None:
     for i in range(0, len(users), batch_size):
         batch = users[i : i + batch_size]
         await asyncio.gather(
-            *[
-                self._safe_send_daily_brief(user, context.bot, now)
-                for user in batch
-            ],
+            *[self._safe_send_daily_brief(user, context.bot, now) for user in batch],
             return_exceptions=True,
         )
 
-async def _safe_send_daily_brief(
-    self, user: User, bot: Any, now: datetime
-) -> None:
+
+async def _safe_send_daily_brief(self, user: User, bot: Any, now: datetime) -> None:
     """Send daily brief to one user with error handling."""
     try:
-        await self._send_daily_brief_for_chat(
-            user.telegram_user_id, bot, now
-        )
+        await self._send_daily_brief_for_chat(user.telegram_user_id, bot, now)
         await self._user_store.mark_brief_sent(user.telegram_user_id)
     except (OSError, TelegramError):
-        LOGGER.exception(
-            "Failed to send daily brief to user=%s", user.telegram_user_id
-        )
+        LOGGER.exception("Failed to send daily brief to user=%s", user.telegram_user_id)
 ```
 
 ### 12.4 Mood Timer Polling Implementation
@@ -1593,13 +1609,10 @@ async def _poll_mood_timers(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         try:
             await self._check_mood_for_user(user, context.bot, now)
         except (OSError, TelegramError):
-            LOGGER.exception(
-                "Mood check failed for user=%s", user.telegram_user_id
-            )
+            LOGGER.exception("Mood check failed for user=%s", user.telegram_user_id)
 
-async def _check_mood_for_user(
-    self, user: User, bot: Any, now: datetime
-) -> None:
+
+async def _check_mood_for_user(self, user: User, bot: Any, now: datetime) -> None:
     """Check one user's mood state and prompt if needed."""
     repository = await self._get_repository(user.telegram_user_id)
     note_dt = now
@@ -1620,9 +1633,7 @@ async def _check_mood_for_user(
         last_prompted_at_str = None
 
     last_prompted_at = (
-        datetime.fromisoformat(last_prompted_at_str)
-        if last_prompted_at_str
-        else None
+        datetime.fromisoformat(last_prompted_at_str) if last_prompted_at_str else None
     )
 
     if not should_prompt_for_mood(
@@ -1659,9 +1670,7 @@ async def send_startup_message(self, context: ContextTypes.DEFAULT_TYPE) -> None
     users = await self._user_store.list_active_users()
     for user in users:
         try:
-            await context.bot.send_message(
-                user.telegram_user_id, STARTUP_MESSAGE
-            )
+            await context.bot.send_message(user.telegram_user_id, STARTUP_MESSAGE)
         except (OSError, TelegramError):
             LOGGER.exception(
                 "Failed to send startup greeting to user=%s",
@@ -1752,15 +1761,26 @@ async def start_command(
 
     await self._user_store.create_user(user.id)
 
-    keyboard = InlineKeyboardMarkup([
+    keyboard = InlineKeyboardMarkup(
         [
-            InlineKeyboardButton("GitHub", callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:github_repo"),
-            InlineKeyboardButton("OneDrive", callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:onedrive"),
-        ],
-        [
-            InlineKeyboardButton("Google Drive", callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:google_drive"),
-        ],
-    ])
+            [
+                InlineKeyboardButton(
+                    "GitHub",
+                    callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:github_repo",
+                ),
+                InlineKeyboardButton(
+                    "OneDrive",
+                    callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:onedrive",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    "Google Drive",
+                    callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:google_drive",
+                ),
+            ],
+        ]
+    )
 
     await update.effective_message.reply_text(
         f"Welcome to Telejournal, {user.first_name}! 🎉\n\n"
@@ -1857,7 +1877,9 @@ async def _test_github_connection(self, query, user_id: int) -> None:
         # Make a lightweight API call to verify access
         today = datetime.now(UTC)
         await repo.get_note_content(today)
-        await query.edit_message_text("✅ Connection successful! Your journal is ready.")
+        await query.edit_message_text(
+            "✅ Connection successful! Your journal is ready."
+        )
         await self._user_store.complete_onboarding(user_id)
         # Invalidate in-memory caches
         self._repositories.pop(user_id, None)
@@ -1890,15 +1912,26 @@ async def setup_command(
     db_user = await self._user_store.get_user(user.id)
     current_provider = db_user.storage_provider if db_user else "none"
 
-    keyboard = InlineKeyboardMarkup([
+    keyboard = InlineKeyboardMarkup(
         [
-            InlineKeyboardButton("GitHub", callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:github_repo"),
-            InlineKeyboardButton("OneDrive", callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:onedrive"),
-        ],
-        [
-            InlineKeyboardButton("Google Drive", callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:google_drive"),
-        ],
-    ])
+            [
+                InlineKeyboardButton(
+                    "GitHub",
+                    callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:github_repo",
+                ),
+                InlineKeyboardButton(
+                    "OneDrive",
+                    callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:onedrive",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    "Google Drive",
+                    callback_data=f"{ONBOARDING_CALLBACK_PREFIX}select:google_drive",
+                ),
+            ],
+        ]
+    )
 
     await update.effective_message.reply_text(
         f"Current storage: {current_provider}\n\n"
@@ -1921,6 +1954,7 @@ def register_handlers(self, application: Application) -> None:
     if self._user_store is not None:
         application.add_handler(CommandHandler("setup", self.setup_command))
         from telejournal.bot_onboarding import ONBOARDING_CALLBACK_PREFIX
+
         application.add_handler(
             CallbackQueryHandler(
                 self.onboarding_callback,
@@ -1990,6 +2024,7 @@ def validate_setting_value(key: str, value: Any) -> Any:
         return list(value)
     return value
 
+
 async def apply_user_setting(
     user_store: UserStore,
     user_id: int,
@@ -2009,6 +2044,7 @@ async def apply_user_setting(
     validated_value = validate_setting_value(key, value)
     updated = await user_store.update_single_setting(user_id, key, validated_value)
     return updated, f"Updated {key} to {validated_value}"
+
 
 def format_user_settings_summary(user_settings: dict[str, Any]) -> str:
     """Render per-user settings for display."""
@@ -2084,9 +2120,7 @@ def _start_bot(telegram_token: str, settings: Settings) -> None:
         if encryption_key:
             encryptor = TokenEncryptor(encryption_key)
         elif settings.self_registration:
-            raise RuntimeError(
-                "TELEJOURNAL_ENCRYPTION_KEY is required in SaaS mode"
-            )
+            raise RuntimeError("TELEJOURNAL_ENCRYPTION_KEY is required in SaaS mode")
 
         user_store = UserStore(database_url, encryptor=encryptor)
         await user_store.initialize()
@@ -2119,11 +2153,13 @@ def _start_bot(telegram_token: str, settings: Settings) -> None:
     try:
         app_instance.run_polling(allowed_updates=Update.ALL_TYPES)
     finally:
+
         async def _shutdown() -> None:
             if journal_bot is not None:
                 await journal_bot.shutdown()
             if user_store is not None:
                 await user_store.close()
+
         asyncio.run(_shutdown())
 ```
 
@@ -2137,7 +2173,7 @@ Uses a config-driven field mapping (`_STORAGE_FIELD_MAP`) to flatten provider co
 # Provider-specific field mapping: Settings field → storage_config key
 _STORAGE_FIELD_MAP: dict[str, dict[str, str]] = {
     "obsidian_vault": {
-        "root": "vault_root",              # Path → str
+        "root": "vault_root",  # Path → str
         "secure_file_permissions": "secure_file_permissions",
     },
     "github_repo": {
@@ -2170,6 +2206,7 @@ _STORAGE_FIELD_MAP: dict[str, dict[str, str]] = {
         "token_expires_at_utc": "google_drive_token_expires_at_utc",
     },
 }
+
 
 def _extract_default_storage(settings: Settings) -> dict[str, Any]:
     """Extract default storage config from Settings for user seeding."""
@@ -2280,6 +2317,7 @@ async def user_store():
     await store.initialize()
     yield store
     await store.close()
+
 
 @pytest.fixture
 async def user_store_encrypted():
