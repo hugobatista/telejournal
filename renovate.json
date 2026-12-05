@@ -187,7 +187,7 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "Python runtime: bump to the latest; requires-python follows in the same group",
+      "description": "Python runtime: atomic runtime + requires-python update; no age gate because the datasources have different timestamps; never automerged",
       "matchDatasources": [
         "docker"
       ],
@@ -203,10 +203,11 @@
       "labels": [
         "dependencies",
         "python-runtime"
-      ]
+      ],
+      "minimumReleaseAge": null
     },
     {
-      "description": "Bump requires-python together with the Python runtime",
+      "description": "Bump requires-python with the runtime; same atomic group and no age gate; never automerged",
       "matchDatasources": [
         "python-version"
       ],
@@ -219,7 +220,8 @@
       "labels": [
         "dependencies",
         "python-runtime"
-      ]
+      ],
+      "minimumReleaseAge": null
     }
   ],
   "platformAutomerge": true,
