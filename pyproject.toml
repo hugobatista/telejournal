@@ -3,7 +3,7 @@ name = "telejournal"
 version = "0.1.2"
 description = "Telegram bot that journals private messages into an Obsidian vault"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "python-telegram-bot[job-queue]>=21.0",
     "python-dotenv>=1.0",
@@ -72,7 +72,7 @@ check = ["lint-check", "format-check", "test", "typecheck"]
 
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+# target-version is omitted: Ruff infers it from requires-python.
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
@@ -105,7 +105,7 @@ exclude_lines = [
 ]
 
 [tool.mypy]
-python_version = "3.11"
+# python_version is omitted: mypy uses the interpreter selected by .python-version.
 strict = true
 incremental = false
 check_untyped_defs = true

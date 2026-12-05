@@ -44,6 +44,8 @@ Captured content is appended to your daily note with timestamped entries and str
 
 ### Installation
 
+Requires Python 3.13+; the runtime is pinned in `.python-version`.
+
 Choose one installation method:
 
 From PyPI (recommended for end users):
