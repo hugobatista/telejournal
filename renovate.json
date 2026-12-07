@@ -102,20 +102,6 @@
         "docker"
       ],
       "matchPackageNames": [
-        "python"
-      ],
-      "matchUpdateTypes": [
-        "major",
-        "minor"
-      ],
-      "enabled": false,
-      "description": "Python runtime: latest supported stable; manual merge after the age gate"
-    },
-    {
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
         "/^(?:docker\\.io\\/library\\/)?telejournal$/"
       ],
       "pinDigests": false
