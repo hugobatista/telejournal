@@ -1,8 +1,7 @@
 [![PyPI - Version](https://img.shields.io/pypi/v/telejournal.svg)](https://pypi.org/project/telejournal)
 [![GitHub Tag](https://img.shields.io/github/v/tag/hugobatista/telejournal?logo=github&label=latest)](https://go.hugobatista.com/gh/telejournal/releases)
 [![GHCR Tag](https://img.shields.io/github/v/tag/hugobatista/telejournal?logo=docker&logoColor=white&label=GHCR)](https://go.hugobatista.com/gh/telejournal/packages)
-[![Test](https://go.hugobatista.com/gh/telejournal/actions/workflows/test.yml/badge.svg)](https://go.hugobatista.com/gh/telejournal/actions/workflows/test.yml)
-[![Lint](https://go.hugobatista.com/gh/telejournal/actions/workflows/lint.yml/badge.svg)](https://go.hugobatista.com/gh/telejournal/actions/workflows/lint.yml)
+[![CI](https://go.hugobatista.com/gh/telejournal/actions/workflows/ci.yml/badge.svg)](https://go.hugobatista.com/gh/telejournal/actions/workflows/ci.yml)
 # Telegram Journal Bot 📔
 
 **Capture thoughts on Telegram, persist them in Obsidian, GitHub, OneDrive, or Google Drive, and never lose a moment again.**
